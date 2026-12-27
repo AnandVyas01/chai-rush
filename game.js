@@ -49,8 +49,9 @@ const costOf = u => Math.round(u.cost * Math.pow(1.7, save.up[u.id]) / 5) * 5;
 const traySize = () => 2 + save.up.tray;
 
 // ---------- Layout (logical units; the short side always fits 400 x 700) ----------
-let W = 400, H = 700, SC = 1, L = {};
+let W = 400, H = 700, SC = 1, L = {}, seenW = -1, seenH = -1;
 function resize() {
+  seenW = innerWidth; seenH = innerHeight;
   const w = innerWidth || 400, h = innerHeight || 700, dpr = Math.min(devicePixelRatio || 1, 2);
   const s = Math.min(w / 400, h / 700);
   W = w / s; H = h / s; SC = s;
@@ -596,7 +597,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) autoP
 
 // ---------- Boot ----------
 let prev = 0;
-function frame(t) { const dt = Math.min(0.05, (t - prev) / 1000 || 0); prev = t; update(dt); draw(); requestAnimationFrame(frame); }
+function frame(t) {
+  requestAnimationFrame(frame);              // booked first, so one bad frame cannot freeze the game
+  if (seenW !== innerWidth || seenH !== innerHeight) resize();   // Poki can open the game at 0x0 and grow it without a resize event
+  const dt = Math.min(0.05, (t - prev) / 1000 || 0); prev = t; update(dt); draw();
+}
 resize(); Sound.setMuted(save.muted); newTrain();
 // Show the game at once; the SDK finishes starting in the background.
 requestAnimationFrame(frame);
